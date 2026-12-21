@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>$page_title — UMA Horse Club</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/emblem.svg?v=$ver">
+  <link rel="stylesheet" href="/assets/theme.css?v=$ver">
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell header-bar">
+      <a class="club-mark" href="/">
+        <img src="/assets/emblem.svg?v=$ver" alt="" width="34" height="34">
+        <span class="club-title">
+          <strong>UMA Horse Club</strong>
+          <span>Конный клуб</span>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="Разделы сайта">
+        <a href="/horses" class="$nav_horses">Конюшня</a>
+        <a href="/services" class="$nav_services">Услуги и тренеры</a>
+        <a href="/reviews" class="$nav_reviews">Книга отзывов</a>
+      </nav>
+
+      <div class="header-cta">
+        <span class="header-phone">+7 (900) 210-11-22</span>
+        <a class="btn btn-sm" href="/booking">Записаться</a>
+      </div>
+
+      <button type="button" class="drawer-btn" data-drawer-toggle aria-label="Меню" aria-expanded="false">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square">
+          <path d="M3 5h14M3 10h14M3 15h14"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="mobile-drawer" data-drawer>
+      <a href="/horses" class="$nav_horses">Конюшня</a>
+      <a href="/services" class="$nav_services">Услуги и тренеры</a>
+      <a href="/reviews" class="$nav_reviews">Книга отзывов</a>
+      <a href="/booking" class="$nav_booking">Онлайн-запись</a>
+    </div>
+  </header>
+
+  $banners
+  <main>$content</main>
+
+  <footer class="site-footer">
+    <div class="shell footer-row">
+      <div>
+        <strong class="serif" style="color:#fbf8f2; font-size:1rem; letter-spacing:0.05em;">UMA HORSE CLUB</strong>
+        <span style="margin-left:10px;">Сосновая ул., 14 &middot; ежедневно с 09:00 до 20:00</span>
+      </div>
+      <div class="footer-nav">
+        <a href="/horses">Конюшня</a>
+        <a href="/services">Прайс-лист</a>
+        <a href="/booking">Запись и статус</a>
+        <a href="/reviews">Отзывы</a>
+        <a href="/admin">Служебный вход</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/assets/app.js?v=$ver"></script>
+</body>
+</html>

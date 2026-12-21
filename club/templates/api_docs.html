@@ -1,0 +1,153 @@
+<section class="band">
+  <div class="shell">
+    <div class="crumb"><a href="/">Главная</a> / REST API</div>
+    <div class="band-head">
+      <div>
+        <h1>REST API UMA Horse Club</h1>
+        <p class="band-sub">Полноценный JSON API на базе Flask и SQLite 3 с авторизацией, CRUD-операциями и OpenAPI-спецификацией</p>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a class="btn btn-line btn-sm" href="/api/health" target="_blank">GET /api/health</a>
+        <a class="btn btn-dark btn-sm" href="/api/openapi.json" target="_blank">OpenAPI JSON</a>
+      </div>
+    </div>
+
+    <div class="sheet" style="margin-bottom:24px;">
+      <h2 style="margin:0 0 8px; font-size:1.3rem;">Быстрая проверка в браузере</h2>
+      <p class="muted" style="margin:0 0 14px;">Нажмите на любой запрос ниже или введите свой путь, чтобы увидеть живой JSON-ответ сервера.</p>
+      <div class="tab-row" style="margin-bottom:14px;">
+        <button type="button" class="tab-link" data-api-try="GET" data-api-url="/api/health">GET /api/health</button>
+        <button type="button" class="tab-link" data-api-try="GET" data-api-url="/api/stats">GET /api/stats</button>
+        <button type="button" class="tab-link" data-api-try="GET" data-api-url="/api/horses">GET /api/horses</button>
+        <button type="button" class="tab-link" data-api-try="GET" data-api-url="/api/horses?available=1">GET /api/horses?available=1</button>
+        <button type="button" class="tab-link" data-api-try="GET" data-api-url="/api/services">GET /api/services</button>
+        <button type="button" class="tab-link" data-api-try="GET" data-api-url="/api/trainers">GET /api/trainers</button>
+        <button type="button" class="tab-link" data-api-try="GET" data-api-url="/api/reviews">GET /api/reviews</button>
+        <button type="button" class="tab-link" data-api-try="GET" data-api-url="/api/currency/convert?service_id=1&amp;currency=USD&amp;mode=demo">GET /api/currency/convert (demo)</button>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 120px 1fr auto; gap:10px; margin-bottom:12px;">
+        <select id="api-method" style="padding:9px 10px; border:1px solid var(--line-dark); border-radius:2px; background:#fff; font-weight:600;">
+          <option value="GET">GET</option>
+          <option value="POST">POST</option>
+          <option value="PATCH">PATCH</option>
+          <option value="DELETE">DELETE</option>
+        </select>
+        <input id="api-url" type="text" value="/api/horses" style="padding:9px 12px; border:1px solid var(--line-dark); border-radius:2px; background:#fff; font-family:monospace;">
+        <button type="button" id="api-send" class="btn btn-dark btn-sm">Отправить</button>
+      </div>
+
+      <div class="two-col" style="margin-bottom:12px;">
+        <div class="field" style="margin:0;">
+          <label for="api-token">Bearer-токен (для админ-методов, необязательно)</label>
+          <input id="api-token" type="text" placeholder="Получите через POST /api/auth/login">
+        </div>
+        <div class="field" style="margin:0;">
+          <label for="api-body">JSON-тело (для POST / PATCH)</label>
+          <input id="api-body" type="text" placeholder='{"author_name":"Гость","rating":5,"body":"Отлично!"}'>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <span class="muted" style="font-size:0.82rem;">Ответ сервера</span>
+        <span id="api-status" class="stamp">Готов к запросу</span>
+      </div>
+      <pre id="api-output" style="margin:0; padding:14px; background:var(--espresso); color:#f2ece1; border-radius:3px; overflow:auto; max-height:360px; font-size:0.84rem; line-height:1.45;">Нажмите кнопку выше, чтобы выполнить запрос к Flask API.</pre>
+    </div>
+
+    <div class="sheet">
+      <h2 style="margin:0 0 14px; font-size:1.3rem;">Список эндпоинтов</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Метод</th>
+              <th>Адрес</th>
+              <th>Доступ</th>
+              <th>Описание</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><span class="stamp stamp-ok">GET</span></td><td><code>/api/health</code></td><td>Публичный</td><td>Статус сервиса, проверка SQLite и карта маршрутов</td></tr>
+            <tr><td><span class="stamp stamp-ok">GET</span></td><td><code>/api/stats</code></td><td>Публичный</td><td>Сводная статистика по лошадям, услугам, заявкам и отзывам</td></tr>
+            <tr><td><span class="stamp stamp-brass">POST</span></td><td><code>/api/auth/login</code></td><td>Публичный</td><td>Вход администратора по паролю, выдача Bearer-токена и cookie</td></tr>
+            <tr><td><span class="stamp stamp-brass">POST</span></td><td><code>/api/auth/logout</code></td><td>Публичный</td><td>Завершение сессии администратора</td></tr>
+            <tr><td><span class="stamp stamp-ok">GET</span></td><td><code>/api/auth/me</code></td><td>Публичный</td><td>Проверка текущей авторизации</td></tr>
+            <tr><td><span class="stamp stamp-ok">GET</span></td><td><code>/api/horses</code></td><td>Публичный</td><td>Список лошадей (фильтры: <code>level</code>, <code>status</code>, <code>available=1</code>, <code>q</code>)</td></tr>
+            <tr><td><span class="stamp stamp-ok">GET</span></td><td><code>/api/horses/&lt;id&gt;</code></td><td>Публичный</td><td>Карточка лошади по ID</td></tr>
+            <tr><td><span class="stamp stamp-brass">POST</span></td><td><code>/api/horses</code></td><td>Админ</td><td>Добавление новой лошади в конюшню</td></tr>
+            <tr><td><span class="stamp stamp-cognac">PATCH</span></td><td><code>/api/horses/&lt;id&gt;</code></td><td>Админ</td><td>Обновление данных или статуса (<code>Доступна</code> / <code>Отдых</code>)</td></tr>
+            <tr><td><span class="stamp stamp-danger">DELETE</span></td><td><code>/api/horses/&lt;id&gt;</code></td><td>Админ</td><td>Удаление лошади (если нет связанных заявок)</td></tr>
+            <tr><td><span class="stamp stamp-ok">GET</span></td><td><code>/api/services</code></td><td>Публичный</td><td>Список программ (фильтры: <code>max_price</code>, <code>q</code>)</td></tr>
+            <tr><td><span class="stamp stamp-ok">GET</span></td><td><code>/api/services/&lt;id&gt;</code></td><td>Публичный</td><td>Карточка программы по ID</td></tr>
+            <tr><td><span class="stamp stamp-brass">POST</span></td><td><code>/api/services</code></td><td>Админ</td><td>Создание новой программы занятий</td></tr>
+            <tr><td><span class="stamp stamp-cognac">PATCH</span></td><td><code>/api/services/&lt;id&gt;</code></td><td>Админ</td><td>Изменение стоимости, длительности или описания</td></tr>
+            <tr><td><span class="stamp stamp-danger">DELETE</span></td><td><code>/api/services/&lt;id&gt;</code></td><td>Админ</td><td>Удаление программы (если нет связанных заявок)</td></tr>
+            <tr><td><span class="stamp stamp-ok">GET</span></td><td><code>/api/trainers</code></td><td>Публичный</td><td>Список тренеров (<code>/api/trainers/&lt;id&gt;</code> — карточка тренера)</td></tr>
+            <tr><td><span class="stamp stamp-ok">GET</span></td><td><code>/api/bookings</code></td><td>Админ / гость</td><td>Админу — все заявки (<code>status</code>, <code>date</code>, <code>horse_id</code>); гостю — по <code>?phone=...</code></td></tr>
+            <tr><td><span class="stamp stamp-brass">POST</span></td><td><code>/api/bookings</code></td><td>Публичный</td><td>Создание онлайн-заявки с проверкой занятости лошади и тренера</td></tr>
+            <tr><td><span class="stamp stamp-cognac">PATCH</span></td><td><code>/api/bookings/&lt;id&gt;</code></td><td>Админ</td><td>Изменение статуса, даты, времени или комментария заявки</td></tr>
+            <tr><td><span class="stamp stamp-danger">DELETE</span></td><td><code>/api/bookings/&lt;id&gt;</code></td><td>Админ</td><td>Удаление заявки</td></tr>
+            <tr><td><span class="stamp stamp-ok">GET</span></td><td><code>/api/reviews</code></td><td>Публичный</td><td>Список отзывов (опционально <code>?min_rating=1..5</code>)</td></tr>
+            <tr><td><span class="stamp stamp-brass">POST</span></td><td><code>/api/reviews</code></td><td>Публичный</td><td>Публикация нового отзыва</td></tr>
+            <tr><td><span class="stamp stamp-danger">DELETE</span></td><td><code>/api/reviews/&lt;id&gt;</code></td><td>Админ</td><td>Удаление отзыва модератором</td></tr>
+            <tr><td><span class="stamp stamp-ok">GET</span></td><td><code>/api/currency/convert</code></td><td>Публичный</td><td>Пересчёт стоимости услуги в USD/EUR по курсу ЦБ РФ (<code>service_id</code> или <code>amount</code>, <code>currency</code>, <code>mode</code>)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const methodEl = document.getElementById("api-method");
+  const urlEl = document.getElementById("api-url");
+  const tokenEl = document.getElementById("api-token");
+  const bodyEl = document.getElementById("api-body");
+  const outEl = document.getElementById("api-output");
+  const statusEl = document.getElementById("api-status");
+  const sendBtn = document.getElementById("api-send");
+
+  async function runRequest() {
+    const method = methodEl.value;
+    const url = urlEl.value.trim() || "/api/health";
+    const headers = { "Accept": "application/json" };
+    const token = tokenEl.value.trim();
+    if (token) headers["Authorization"] = "Bearer " + token;
+
+    const opts = { method, headers, credentials: "same-origin" };
+    if (method === "POST" || method === "PATCH" || method === "PUT") {
+      headers["Content-Type"] = "application/json";
+      opts.body = bodyEl.value.trim() || "{}";
+    }
+
+    statusEl.textContent = "Запрос...";
+    statusEl.className = "stamp stamp-brass";
+    try {
+      const res = await fetch(url, opts);
+      const text = await res.text();
+      statusEl.textContent = `HTTP ${res.status}`;
+      statusEl.className = res.ok ? "stamp stamp-ok" : "stamp stamp-danger";
+      try {
+        outEl.textContent = JSON.stringify(JSON.parse(text), null, 2);
+      } catch {
+        outEl.textContent = text;
+      }
+    } catch (err) {
+      statusEl.textContent = "Ошибка сети";
+      statusEl.className = "stamp stamp-danger";
+      outEl.textContent = String(err);
+    }
+  }
+
+  sendBtn.addEventListener("click", runRequest);
+  document.querySelectorAll("[data-api-try]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      methodEl.value = btn.dataset.apiTry || "GET";
+      urlEl.value = btn.dataset.apiUrl || "/api/health";
+      runRequest();
+    });
+  });
+});
+</script>

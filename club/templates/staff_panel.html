@@ -1,0 +1,56 @@
+<section class="band">
+  <div class="shell">
+    <div class="band-head">
+      <div>
+        <h1>Панель администратора</h1>
+        <p class="band-sub">Журнал заявок, состояние конюшни и модерация отзывов</p>
+      </div>
+      <form method="post" action="/admin/logout" style="margin:0;">
+        <button type="submit" class="btn btn-line btn-sm">Выйти</button>
+      </form>
+    </div>
+
+    <div class="four-col" style="margin-bottom:24px;">
+      <div class="kpi-box"><div class="kpi-k">Всего записей</div><div class="kpi-v">$kpi_total</div></div>
+      <div class="kpi-box"><div class="kpi-k">Новых заявок</div><div class="kpi-v">$kpi_new</div></div>
+      <div class="kpi-box"><div class="kpi-k">Подтверждённых</div><div class="kpi-v">$kpi_confirmed</div></div>
+      <div class="kpi-box"><div class="kpi-k">Лошадей в работе</div><div class="kpi-v">$kpi_horses</div></div>
+    </div>
+
+    <div class="sheet" style="margin-bottom:24px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+        <h2 style="margin:0; font-size:1.3rem;">Журнал заявок ($bookings_count)</h2>
+        <div class="tab-row">$status_tabs</div>
+      </div>
+      $bookings_table
+    </div>
+
+    <div class="sheet" style="margin-bottom:24px;">
+      <h2 style="margin:0 0 14px; font-size:1.3rem;">Поголовье конюшни ($horses_count)</h2>
+      <div class="table-scroll" style="margin-bottom:22px;">
+        <table>
+          <thead><tr><th>Кличка</th><th>Порода и масть</th><th>Год р.</th><th>Уровень</th><th>Статус</th><th></th></tr></thead>
+          <tbody>$horse_rows</tbody>
+        </table>
+      </div>
+      <h3 style="margin:0 0 14px; font-size:1.12rem;">Добавить лошадь в базу</h3>
+      <form method="post" action="/admin/add-horse" class="three-col">
+        <div class="field"><label>Кличка</label><input type="text" name="name" required placeholder="Например, Ветер"></div>
+        <div class="field"><label>Порода</label><input type="text" name="breed" required placeholder="Орловский рысак"></div>
+        <div class="field"><label>Масть</label><input type="text" name="coat_color" required placeholder="Вороная"></div>
+        <div class="field"><label>Год рождения</label><input type="number" name="birth_year" value="2020" min="1995" max="2026" required></div>
+        <div class="field"><label>Уровень всадника</label>
+          <select name="rider_level"><option>Новичок</option><option>Средний</option><option>Опытный</option></select>
+        </div>
+        <div class="field"><label>Характер</label><input type="text" name="temperament" required placeholder="Спокойный, подходит для манежа"></div>
+        <div class="field" style="grid-column: 1 / -1;">
+          <label>Ссылка на фото лошади (необязательно)</label>
+          <input type="url" name="photo_url" placeholder="https://upload.wikimedia.org/... или оставьте пустым">
+        </div>
+        <div><button type="submit" class="btn btn-dark">Добавить лошадь</button></div>
+      </form>
+    </div>
+
+    $reviews_section
+  </div>
+</section>

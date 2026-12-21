@@ -1,0 +1,27 @@
+<section class="band">
+  <div class="shell">
+    <div class="crumb"><a href="/">Главная</a> / Конюшня</div>
+    <div class="band-head">
+      <div>
+        <h1>Конюшня UMA Horse Club</h1>
+        <p class="band-sub">Показано: <strong class="num">$count_label</strong></p>
+      </div>
+      <a class="btn btn-sm" href="/booking">Записаться на занятие</a>
+    </div>
+
+    <div class="filter-strip">
+      <div class="tab-row">$level_tabs</div>
+      <form method="get" action="/horses" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        $hidden_level
+        <input type="text" name="q" value="$q_val" placeholder="Кличка, порода, масть..." style="padding:7px 11px; border:1px solid var(--line-dark); border-radius:2px; background:#fff; font-size:0.88rem; min-width:210px;">
+        <label style="display:inline-flex; align-items:center; gap:6px; font-size:0.84rem; color:var(--ink-mid); cursor:pointer;">
+          <input type="checkbox" name="available" value="1" $avail_checked> Только доступные
+        </label>
+        <button type="submit" class="btn btn-line btn-sm">Найти</button>
+        $reset_btn
+      </form>
+    </div>
+
+    $cards_block
+  </div>
+</section>

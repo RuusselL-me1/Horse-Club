@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" fill="none">
+  <rect width="640" height="400" fill="#231914"/>
+  <rect x="16" y="16" width="608" height="368" stroke="#b3823d" stroke-opacity="0.35" stroke-width="1.5"/>
+  <path d="M276 142C266 164 262 184 262 204C262 243 291 272 320 272C349 272 378 243 378 204C378 184 374 164 364 142" stroke="#b3823d" stroke-width="7" stroke-linecap="square"/>
+  <circle cx="320" cy="204" r="7" fill="#f2ece1"/>
+  <text x="320" y="324" text-anchor="middle" fill="#d6cab8" font-family="Georgia, serif" font-size="18" letter-spacing="2">UMA HORSE CLUB</text>
+</svg>

@@ -1,0 +1,98 @@
+<section class="band">
+  <div class="shell">
+    <div class="crumb"><a href="/">Главная</a> / Онлайн-запись</div>
+    <div class="band-head">
+      <div>
+        <h1>Онлайн-запись в клуб</h1>
+        <p class="band-sub">Оставьте заявку на удобное время или проверьте статус уже оформленной записи</p>
+      </div>
+    </div>
+
+    <div class="reserve-grid">
+      <aside style="display:flex; flex-direction:column; gap:18px;">
+        <div class="sheet">
+          <h2 style="margin:0 0 6px; font-size:1.25rem;">Проверить статус записи</h2>
+          <p class="muted" style="margin:0 0 12px;">Введите номер телефона в любом формате — покажем актуальный статус и детали визита.</p>
+          <form method="get" action="/booking" style="display:flex; gap:8px;">
+            <input type="text" name="phone" value="$phone_query" placeholder="+7 (916) 111-22-33" style="flex:1; padding:9px 11px; border:1px solid var(--line-dark); border-radius:2px; background:#fff; font-size:0.9rem;">
+            <button type="submit" class="btn btn-dark btn-sm">Найти</button>
+          </form>
+          $lookup_block
+        </div>
+
+        <div class="sheet-dark">
+          <h3 style="margin:0 0 10px; font-size:1.18rem;">Условия посещения</h3>
+          <p class="muted" style="margin:0 0 8px;">&bull; Оплата производится на месте после подтверждения времени администратором.</p>
+          <p class="muted" style="margin:0 0 8px;">&bull; Перенести или отменить визит можно по телефону не позднее чем за 3 часа.</p>
+          <p class="muted" style="margin:0;">&bull; Администратор конюшни: <strong class="num" style="color:#fbf8f2;">+7 (900) 210-11-22</strong></p>
+        </div>
+      </aside>
+
+      <div class="sheet">
+        <h2 style="margin:0 0 16px; font-size:1.35rem;">Новая заявка</h2>
+        <form method="post" action="/booking" data-reserve-form>
+          <div class="two-col">
+            <div class="field">
+              <label for="r-name">Ваше имя</label>
+              <input id="r-name" type="text" name="client_name" required minlength="2" placeholder="Например, Анна Смирнова">
+            </div>
+            <div class="field">
+              <label for="r-phone">Телефон</label>
+              <input id="r-phone" type="text" name="client_phone" required minlength="5" placeholder="+7 (999) 000-00-00">
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="r-srv">Программа</label>
+            <select id="r-srv" name="service_id" required>$service_opts</select>
+          </div>
+
+          <div class="two-col">
+            <div class="field">
+              <label for="r-horse">Лошадь (по желанию)</label>
+              <select id="r-horse" name="horse_id">$horse_opts</select>
+            </div>
+            <div class="field">
+              <label for="r-trainer">Тренер (по желанию)</label>
+              <select id="r-trainer" name="trainer_id">$trainer_opts</select>
+            </div>
+          </div>
+
+          <div class="horse-preview" data-horse-preview>
+            <img data-hp-img data-fallback="" src="/assets/horse_placeholder.svg" alt="" referrerpolicy="no-referrer">
+            <div>
+              <strong class="serif" data-hp-name style="display:block; font-size:1.05rem;"></strong>
+              <span class="muted" data-hp-meta style="font-size:0.83rem;"></span>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="field">
+              <label for="r-date">Дата визита</label>
+              <input id="r-date" type="date" name="visit_date" value="$default_date" required>
+            </div>
+            <div class="field">
+              <label for="r-time">Время (09:00–19:30)</label>
+              <input id="r-time" type="time" name="visit_time" value="14:00" min="09:00" max="19:30" required>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="r-comm">Пожелания и опыт</label>
+            <textarea id="r-comm" name="comment" rows="2" placeholder="Опыт верховой езды, возраст ребёнка или особые пожелания..."></textarea>
+          </div>
+
+          <div class="preview-strip">
+            <div class="preview-head">
+              <span class="muted">Выбранная услуга (<span data-preview-dur>$init_dur</span>)</span>
+              <strong data-preview-price>$init_price</strong>
+            </div>
+            <div class="muted" style="font-size:0.84rem; margin-top:4px;" data-preview-desc>$init_desc</div>
+          </div>
+
+          <button type="submit" class="btn btn-full">Отправить заявку</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>

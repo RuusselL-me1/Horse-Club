@@ -1,0 +1,44 @@
+<section class="band">
+  <div class="shell">
+    <div class="crumb"><a href="/">Главная</a> / Книга отзывов</div>
+    <div class="band-head">
+      <div>
+        <h1>Книга отзывов гостей</h1>
+        <p class="band-sub">Живые впечатления посетителей после прогулок и тренировок</p>
+      </div>
+      $rating_summary
+    </div>
+
+    <div class="reserve-grid">
+      <aside class="sheet" style="position:sticky; top:86px;">
+        <h2 style="margin:0 0 8px; font-size:1.25rem;">Оставить запись</h2>
+        <p class="muted" style="margin:0 0 14px;">Поделитесь, как прошло занятие или лесная прогулка.</p>
+        <form method="post" action="/reviews">
+          <div class="field">
+            <label for="g-name">Ваше имя</label>
+            <input id="g-name" type="text" name="author_name" required minlength="2" placeholder="Например, Мария">
+          </div>
+          <div class="field">
+            <label for="g-rate">Оценка</label>
+            <select id="g-rate" name="rating">
+              <option value="5">5 — Отлично</option>
+              <option value="4">4 — Хорошо</option>
+              <option value="3">3 — Нормально</option>
+              <option value="2">2 — Есть замечания</option>
+              <option value="1">1 — Не понравилось</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="g-body">Ваш отзыв</label>
+            <textarea id="g-body" name="body" rows="4" required minlength="5" placeholder="Расскажите о тренере, лошади и атмосфере конюшни..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-full">Опубликовать отзыв</button>
+        </form>
+      </aside>
+
+      <div style="display:flex; flex-direction:column; gap:14px;">
+        $entries_block
+      </div>
+    </div>
+  </div>
+</section>
