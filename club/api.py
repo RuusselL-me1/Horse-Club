@@ -1,4 +1,3 @@
-"""Полноценный REST API на Flask (Blueprint /api) для UMA Horse Club."""
 from __future__ import annotations
 
 import functools
@@ -8,7 +7,7 @@ from typing import Any
 
 from flask import Blueprint, Response, jsonify, make_response, request
 
-from . import auth, currency_api, pages, storage
+from . import auth, currency_api, pages, queries, storage, weather_api
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
 
@@ -18,10 +17,8 @@ VALID_LEVELS = ("Новичок", "Средний", "Опытный")
 VALID_HORSE_STATUSES = ("Доступна", "Отдых")
 VALID_BOOKING_STATUSES = ("Новая", "Подтверждена", "Завершена", "Отменена")
 
-
 def _ok(payload: dict[str, Any], status: int = 200) -> Response:
     return make_response(jsonify({"ok": True, **payload}), status)
-
 
 def _err(message: str, status: int = 400, details: dict[str, Any] | None = None) -> Response:
     body: dict[str, Any] = {"ok": False, "error": message, "code": status}
@@ -29,11 +26,9 @@ def _err(message: str, status: int = 400, details: dict[str, Any] | None = None)
         body["details"] = details
     return make_response(jsonify(body), status)
 
-
 def _json_body() -> dict[str, Any]:
     data = request.get_json(silent=True)
     return data if isinstance(data, dict) else {}
-
 
 def _require_staff(fn):
     @functools.wraps(fn)
@@ -46,7 +41,6 @@ def _require_staff(fn):
         return fn(*args, **kwargs)
 
     return wrapper
-
 
 @api_bp.after_request
 def _add_api_headers(response: Response) -> Response:
@@ -62,11 +56,9 @@ def _add_api_headers(response: Response) -> Response:
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     return response
 
-
-# ---------------------------------------------------------------------------
-# Системные эндпоинты и документация
-# ---------------------------------------------------------------------------
-
+                                                                             
+                                    
+                                                                             
 
 @api_bp.route("", methods=["GET"])
 @api_bp.route("/", methods=["GET"])
@@ -96,16 +88,16 @@ def api_health() -> Response:
             "bookings": "GET/POST /api/bookings | GET/PATCH/DELETE /api/bookings/<id>",
             "reviews": "GET/POST /api/reviews | DELETE /api/reviews/<id>",
             "currency": "GET /api/currency/convert?service_id=1&currency=USD",
+            "weather": "GET /api/weather?date=2026-12-24",
+            "queries": "GET /api/queries (staff)",
         },
     })
-
 
 @api_bp.route("/docs", methods=["GET"])
 def api_docs() -> Response:
     resp = make_response(pages.build_api_docs(), 200)
     resp.headers["Content-Type"] = "text/html; charset=utf-8"
     return resp
-
 
 @api_bp.route("/openapi.json", methods=["GET"])
 def api_openapi() -> Response:
@@ -176,7 +168,6 @@ def api_openapi() -> Response:
     }
     return make_response(jsonify(spec), 200)
 
-
 @api_bp.route("/stats", methods=["GET"])
 def api_stats() -> Response:
     conn = storage.open_db()
@@ -204,11 +195,9 @@ def api_stats() -> Response:
     finally:
         conn.close()
 
-
-# ---------------------------------------------------------------------------
-# Авторизация администратора
-# ---------------------------------------------------------------------------
-
+                                                                             
+                            
+                                                                             
 
 @api_bp.route("/auth/login", methods=["POST"])
 def api_auth_login() -> Response:
@@ -233,23 +222,19 @@ def api_auth_login() -> Response:
     )
     return resp
 
-
 @api_bp.route("/auth/logout", methods=["POST"])
 def api_auth_logout() -> Response:
     resp = _ok({"authenticated": False})
     resp.set_cookie(auth.COOKIE_NAME, "", path="/", max_age=0)
     return resp
 
-
 @api_bp.route("/auth/me", methods=["GET"])
 def api_auth_me() -> Response:
     return _ok({"authenticated": auth.is_staff_request(request)})
 
-
-# ---------------------------------------------------------------------------
-# Лошади (CRUD)
-# ---------------------------------------------------------------------------
-
+                                                                             
+               
+                                                                             
 
 @api_bp.route("/horses", methods=["GET"])
 def api_horses_list() -> Response:
@@ -285,7 +270,6 @@ def api_horses_list() -> Response:
     finally:
         conn.close()
 
-
 @api_bp.route("/horses/<int:horse_id>", methods=["GET"])
 def api_horse_detail(horse_id: int) -> Response:
     conn = storage.open_db()
@@ -296,7 +280,6 @@ def api_horse_detail(horse_id: int) -> Response:
         return _ok({"horse": dict(row)})
     finally:
         conn.close()
-
 
 @api_bp.route("/horses", methods=["POST"])
 @_require_staff
@@ -343,7 +326,6 @@ def api_horse_create() -> Response:
         return _err(f"Лошадь с кличкой «{name}» уже существует.", 409)
     finally:
         conn.close()
-
 
 @api_bp.route("/horses/<int:horse_id>", methods=["PATCH", "PUT"])
 @_require_staff
@@ -415,7 +397,6 @@ def api_horse_update(horse_id: int) -> Response:
     finally:
         conn.close()
 
-
 @api_bp.route("/horses/<int:horse_id>", methods=["DELETE"])
 @_require_staff
 def api_horse_delete(horse_id: int) -> Response:
@@ -438,11 +419,9 @@ def api_horse_delete(horse_id: int) -> Response:
     finally:
         conn.close()
 
-
-# ---------------------------------------------------------------------------
-# Услуги (CRUD)
-# ---------------------------------------------------------------------------
-
+                                                                             
+               
+                                                                             
 
 @api_bp.route("/services", methods=["GET"])
 def api_services_list() -> Response:
@@ -469,7 +448,6 @@ def api_services_list() -> Response:
     finally:
         conn.close()
 
-
 @api_bp.route("/services/<int:service_id>", methods=["GET"])
 def api_service_detail(service_id: int) -> Response:
     conn = storage.open_db()
@@ -480,7 +458,6 @@ def api_service_detail(service_id: int) -> Response:
         return _ok({"service": dict(row)})
     finally:
         conn.close()
-
 
 @api_bp.route("/services", methods=["POST"])
 @_require_staff
@@ -512,7 +489,6 @@ def api_service_create() -> Response:
         return _err(f"Услуга «{title}» уже существует.", 409)
     finally:
         conn.close()
-
 
 @api_bp.route("/services/<int:service_id>", methods=["PATCH", "PUT"])
 @_require_staff
@@ -562,7 +538,6 @@ def api_service_update(service_id: int) -> Response:
     finally:
         conn.close()
 
-
 @api_bp.route("/services/<int:service_id>", methods=["DELETE"])
 @_require_staff
 def api_service_delete(service_id: int) -> Response:
@@ -582,11 +557,9 @@ def api_service_delete(service_id: int) -> Response:
     finally:
         conn.close()
 
-
-# ---------------------------------------------------------------------------
-# Тренеры
-# ---------------------------------------------------------------------------
-
+                                                                             
+         
+                                                                             
 
 @api_bp.route("/trainers", methods=["GET"])
 def api_trainers_list() -> Response:
@@ -596,7 +569,6 @@ def api_trainers_list() -> Response:
         return _ok({"count": len(rows), "trainers": rows})
     finally:
         conn.close()
-
 
 @api_bp.route("/trainers/<int:trainer_id>", methods=["GET"])
 def api_trainer_detail(trainer_id: int) -> Response:
@@ -609,11 +581,9 @@ def api_trainer_detail(trainer_id: int) -> Response:
     finally:
         conn.close()
 
-
-# ---------------------------------------------------------------------------
-# Заявки / Онлайн-запись (полный жизненный цикл)
-# ---------------------------------------------------------------------------
-
+                                                                             
+                                                
+                                                                             
 
 _BOOKING_SELECT = """
     SELECT b.*, s.title AS service_title, s.price AS service_price,
@@ -623,7 +593,6 @@ _BOOKING_SELECT = """
     LEFT JOIN horses h ON h.id = b.horse_id
     LEFT JOIN trainers t ON t.id = b.trainer_id
 """
-
 
 @api_bp.route("/bookings", methods=["GET"])
 def api_bookings_list() -> Response:
@@ -680,7 +649,6 @@ def api_bookings_list() -> Response:
     finally:
         conn.close()
 
-
 @api_bp.route("/bookings/<int:booking_id>", methods=["GET"])
 @_require_staff
 def api_booking_detail(booking_id: int) -> Response:
@@ -692,7 +660,6 @@ def api_booking_detail(booking_id: int) -> Response:
         return _ok({"booking": dict(row)})
     finally:
         conn.close()
-
 
 @api_bp.route("/bookings", methods=["POST"])
 def api_booking_create() -> Response:
@@ -769,7 +736,6 @@ def api_booking_create() -> Response:
     finally:
         conn.close()
 
-
 @api_bp.route("/bookings/<int:booking_id>", methods=["PATCH", "PUT"])
 @_require_staff
 def api_booking_update(booking_id: int) -> Response:
@@ -822,7 +788,6 @@ def api_booking_update(booking_id: int) -> Response:
     finally:
         conn.close()
 
-
 @api_bp.route("/bookings/<int:booking_id>", methods=["DELETE"])
 @_require_staff
 def api_booking_delete(booking_id: int) -> Response:
@@ -837,11 +802,9 @@ def api_booking_delete(booking_id: int) -> Response:
     finally:
         conn.close()
 
-
-# ---------------------------------------------------------------------------
-# Отзывы (CRUD)
-# ---------------------------------------------------------------------------
-
+                                                                             
+               
+                                                                             
 
 @api_bp.route("/reviews", methods=["GET"])
 def api_reviews_list() -> Response:
@@ -861,7 +824,6 @@ def api_reviews_list() -> Response:
         return _ok({"count": len(rows), "reviews": rows})
     finally:
         conn.close()
-
 
 @api_bp.route("/reviews", methods=["POST"])
 def api_review_create() -> Response:
@@ -890,7 +852,6 @@ def api_review_create() -> Response:
     finally:
         conn.close()
 
-
 @api_bp.route("/reviews/<int:review_id>", methods=["DELETE"])
 @_require_staff
 def api_review_delete(review_id: int) -> Response:
@@ -905,11 +866,9 @@ def api_review_delete(review_id: int) -> Response:
     finally:
         conn.close()
 
-
-# ---------------------------------------------------------------------------
-# Пересчёт стоимости через внешний API курсов валют ЦБ РФ
-# ---------------------------------------------------------------------------
-
+                                                                             
+                                                         
+                                                                             
 
 @api_bp.route("/currency/convert", methods=["GET"])
 def api_currency_convert() -> Response:
@@ -950,3 +909,25 @@ def api_currency_convert() -> Response:
     if not result.get("ok"):
         return make_response(jsonify({**result, "code": 502}), 502)
     return make_response(jsonify(result), 200)
+
+@api_bp.route("/weather", methods=["GET"])
+def api_weather() -> Response:
+    visit_date = (request.args.get("date") or "").strip()[:10] or None
+    mode = (request.args.get("mode") or "").strip().lower() or None
+    result = weather_api.fetch_riding_weather(visit_date=visit_date, mode=mode)
+    return make_response(jsonify(result), 200 if result.get("ok") else 502)
+
+@api_bp.route("/queries", methods=["GET"])
+@_require_staff
+def api_queries_list() -> Response:
+    selected = (request.args.get("name") or "").strip()
+    if not selected:
+        return _ok({"count": len(queries.QUERY_CATALOG), "queries": queries.QUERY_CATALOG})
+    if selected not in queries.QUERY_BY_NAME:
+        return _err("Запрос не найден.", 404)
+    conn = storage.open_db()
+    try:
+        res = queries.run_named_query(conn, selected, limit=100)
+        return _ok({"name": selected, "columns": res["columns"], "rows": res["rows"], "count": len(res["rows"])})
+    finally:
+        conn.close()

@@ -1,4 +1,3 @@
-"""Авторизация администратора для веб-панели и REST API."""
 from __future__ import annotations
 
 import hashlib
@@ -9,10 +8,8 @@ from typing import Any
 ADMIN_PASSWORD = os.environ.get("CLUB_ADMIN_PASSWORD", "club2026")
 COOKIE_NAME = "uma_staff"
 
-
 def get_admin_password() -> str:
     return ADMIN_PASSWORD
-
 
 def get_admin_token() -> str:
     return hmac.new(
@@ -21,21 +18,17 @@ def get_admin_token() -> str:
         hashlib.sha256,
     ).hexdigest()
 
-
 def verify_password(candidate: str) -> bool:
     if not candidate:
         return False
     return hmac.compare_digest(candidate, get_admin_password())
-
 
 def verify_token(candidate: str) -> bool:
     if not candidate:
         return False
     return hmac.compare_digest(candidate, get_admin_token())
 
-
 def is_staff_request(req: Any) -> bool:
-    """Проверяет авторизацию по cookie, заголовку Authorization: Bearer или X-Admin-Password."""
     cookie_val = req.cookies.get(COOKIE_NAME, "")
     if cookie_val and verify_token(cookie_val):
         return True
