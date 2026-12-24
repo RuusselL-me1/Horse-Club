@@ -74,9 +74,6 @@ def create_app() -> Flask:
     def domain_page() -> Response:
         return _html_response(pages.build_domain())
 
-    @app.get("/domain/diagram.png")
-    def domain_diagram() -> Response:
-        return send_from_directory(storage.PROJECT_ROOT, "StarUML.png")
 
     @app.route("/horses", methods=["GET"])
     def stable() -> Response:
