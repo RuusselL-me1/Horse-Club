@@ -670,8 +670,8 @@ def api_booking_create() -> Response:
     v_time = str(data.get("visit_time") or "").strip()
     comment = str(data.get("comment") or "").strip()
 
-    if len(name) < 2 or len(phone) < 5:
-        return _err("Укажите корректные client_name (от 2 символов) и client_phone (от 5 символов).", 400)
+    if len(name) < 2 or len(storage.normalize_phone(phone)) < 7:
+        return _err("Укажите имя и корректный номер client_phone (не менее 7 цифр).", 400)
     if not DATE_RE.match(v_date) or not TIME_RE.match(v_time):
         return _err("Укажите корректные visit_date (YYYY-MM-DD) и visit_time (HH:MM).", 400)
 
@@ -723,13 +723,15 @@ def api_booking_create() -> Response:
             if clash_t:
                 return _err(f"Тренер {trainer['full_name']} уже занят {v_date} в {v_time}.", 409)
 
+        client_id = storage.get_or_create_client(conn, name[:100], phone[:40])
         cur = conn.execute(
             """
-            INSERT INTO bookings(client_name, client_phone, service_id, horse_id, trainer_id, visit_date, visit_time, comment)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO bookings(client_id, client_name, client_phone, service_id, horse_id, trainer_id, visit_date, visit_time, comment)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
-            (name[:100], phone[:40], srv_id, horse_id, trainer_id, v_date, v_time, comment[:500]),
+            (client_id, name[:100], phone[:40], srv_id, horse_id, trainer_id, v_date, v_time, comment[:500]),
         )
+        conn.execute("UPDATE clients SET visits_count = visits_count + 1 WHERE id = ?", (client_id,))
         conn.commit()
         created = conn.execute(_BOOKING_SELECT + " WHERE b.id = ?", (cur.lastrowid,)).fetchone()
         return _ok({"booking": dict(created)}, 201)
@@ -842,9 +844,10 @@ def api_review_create() -> Response:
 
     conn = storage.open_db()
     try:
+        client_id = storage.find_client_by_name(conn, author[:80])
         cur = conn.execute(
-            "INSERT INTO reviews(author_name, rating, body) VALUES (?, ?, ?)",
-            (author[:80], rating, body[:1500]),
+            "INSERT INTO reviews(client_id, author_name, rating, body) VALUES (?, ?, ?, ?)",
+            (client_id, author[:80], rating, body[:1500]),
         )
         conn.commit()
         created = conn.execute("SELECT * FROM reviews WHERE id = ?", (cur.lastrowid,)).fetchone()

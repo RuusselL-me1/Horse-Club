@@ -7,7 +7,7 @@ from string import Template
 from urllib.parse import quote
 
 TPL_DIR = Path(__file__).resolve().parent / "templates"
-ASSET_VER = "4"
+ASSET_VER = "5"
 
 MONTHS_RU = {
     1: "янв", 2: "фев", 3: "мар", 4: "апр", 5: "мая", 6: "июн",
@@ -122,10 +122,14 @@ def _render_shell(title: str, content: str, current_path: str = "/", notice: str
         nav_horses="is-active" if current_path.startswith("/horses") else "",
         nav_services="is-active" if current_path.startswith("/services") else "",
         nav_reviews="is-active" if current_path.startswith("/reviews") else "",
+        nav_domain="is-active" if current_path == "/domain" else "",
         nav_booking="is-active" if current_path.startswith("/booking") else "",
         banners=banners,
         content=content,
     )
+
+def build_domain() -> str:
+    return _render_shell("Предметная область", _tpl("domain.html").substitute(), "/domain")
 
 def _horse_dossier_html(h: dict) -> str:
     avail = h["status"] == "Доступна"

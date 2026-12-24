@@ -7,9 +7,7 @@ from pathlib import Path
 from . import queries
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-DB_DIR = PROJECT_ROOT / "db"
-DB_DIR.mkdir(parents=True, exist_ok=True)
-DB_FILE = DB_DIR / "uma_club.sqlite3"
+DB_FILE = PROJECT_ROOT / "uma_club.sqlite3"
 
 SCHEMA_SQL = """
 PRAGMA foreign_keys = ON;
@@ -55,6 +53,7 @@ CREATE TABLE IF NOT EXISTS clients (
 
 CREATE TABLE IF NOT EXISTS bookings (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    client_id    INTEGER REFERENCES clients(id) ON DELETE SET NULL,
     client_name  TEXT NOT NULL,
     client_phone TEXT NOT NULL,
     service_id   INTEGER NOT NULL REFERENCES services(id),
@@ -69,6 +68,7 @@ CREATE TABLE IF NOT EXISTS bookings (
 
 CREATE TABLE IF NOT EXISTS reviews (
     id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    client_id   INTEGER REFERENCES clients(id) ON DELETE SET NULL,
     author_name TEXT NOT NULL,
     rating      INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5),
     body        TEXT NOT NULL,
@@ -169,6 +169,111 @@ def open_db(db_file: Path | None = None) -> sqlite3.Connection:
     conn.execute("PRAGMA foreign_keys = ON;")
     return conn
 
+def get_or_create_client(conn: sqlite3.Connection, full_name: str, phone: str) -> int:
+    """Return a client row for a phone number, creating it for a first visit."""
+    clean_name = str(full_name or "").strip()[:100]
+    clean_phone = str(phone or "").strip()[:40]
+    normalized = normalize_phone(clean_phone)
+    if len(clean_name) < 2 or len(normalized) < 7:
+        raise ValueError("Для привязки клиента нужны корректные имя и телефон.")
+
+    row = conn.execute(
+        "SELECT id FROM clients WHERE phone_norm(phone) = ? ORDER BY id LIMIT 1",
+        (normalized,),
+    ).fetchone()
+    if row:
+        return int(row["id"])
+
+    cur = conn.execute(
+        "INSERT INTO clients(full_name, phone, visits_count) VALUES (?, ?, 0)",
+        (clean_name, clean_phone),
+    )
+    return int(cur.lastrowid)
+
+
+def find_client_by_name(conn: sqlite3.Connection, full_name: str) -> int | None:
+    """Match a public review to a single exact client name; ambiguous names stay guest."""
+    target = " ".join(str(full_name or "").split()).casefold()
+    if not target:
+        return None
+    matches = [
+        int(row["id"])
+        for row in conn.execute("SELECT id, full_name FROM clients").fetchall()
+        if " ".join(str(row["full_name"] or "").split()).casefold() == target
+    ]
+    return matches[0] if len(matches) == 1 else None
+
+
+def _migrate_client_relationships(conn: sqlite3.Connection) -> None:
+    """Link historical bookings/reviews to clients without losing snapshot fields."""
+    booking_columns = {row["name"] for row in conn.execute("PRAGMA table_info(bookings)").fetchall()}
+
+    # Old databases have no client_id. Rebuild only this table so the FK column
+    # exists from the first row and all historic bookings can be linked.
+    if "client_id" not in booking_columns:
+        # Views depend on bookings. Drop them before the SQLite table rebuild;
+        # setup_database reinstalls the complete catalogue after migration.
+        for view_row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'view'").fetchall():
+            safe_name = str(view_row["name"]).replace('"', '""')
+            conn.execute(f'DROP VIEW IF EXISTS "{safe_name}"')
+        old_rows = conn.execute("SELECT * FROM bookings ORDER BY id").fetchall()
+        linked_rows = []
+        for row in old_rows:
+            client_id = get_or_create_client(conn, row["client_name"], row["client_phone"])
+            linked_rows.append((client_id, row))
+
+        conn.execute("""
+            CREATE TABLE bookings_new (
+                id           INTEGER PRIMARY KEY AUTOINCREMENT,
+                client_id    INTEGER REFERENCES clients(id) ON DELETE SET NULL,
+                client_name  TEXT NOT NULL,
+                client_phone TEXT NOT NULL,
+                service_id   INTEGER NOT NULL REFERENCES services(id),
+                horse_id     INTEGER REFERENCES horses(id),
+                trainer_id   INTEGER REFERENCES trainers(id),
+                visit_date   TEXT NOT NULL,
+                visit_time   TEXT NOT NULL,
+                comment      TEXT NOT NULL DEFAULT '',
+                status       TEXT NOT NULL DEFAULT 'Новая' CHECK(status IN ('Новая', 'Подтверждена', 'Завершена', 'Отменена')),
+                created_at   TEXT NOT NULL DEFAULT (datetime('now'))
+            )
+        """)
+        for client_id, row in linked_rows:
+            conn.execute("""
+                INSERT INTO bookings_new(
+                    id, client_id, client_name, client_phone, service_id, horse_id,
+                    trainer_id, visit_date, visit_time, comment, status, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                row["id"], client_id, row["client_name"], row["client_phone"],
+                row["service_id"], row["horse_id"], row["trainer_id"],
+                row["visit_date"], row["visit_time"], row["comment"],
+                row["status"], row["created_at"],
+            ))
+        conn.execute("DROP TABLE bookings")
+        conn.execute("ALTER TABLE bookings_new RENAME TO bookings")
+    else:
+        rows = conn.execute("SELECT id, client_name, client_phone FROM bookings WHERE client_id IS NULL").fetchall()
+        for row in rows:
+            client_id = get_or_create_client(conn, row["client_name"], row["client_phone"])
+            conn.execute("UPDATE bookings SET client_id = ? WHERE id = ?", (client_id, row["id"]))
+
+    review_columns = {row["name"] for row in conn.execute("PRAGMA table_info(reviews)").fetchall()}
+    if "client_id" not in review_columns:
+        conn.execute("ALTER TABLE reviews ADD COLUMN client_id INTEGER REFERENCES clients(id) ON DELETE SET NULL")
+
+    for row in conn.execute("SELECT id, author_name FROM reviews WHERE client_id IS NULL").fetchall():
+        client_id = find_client_by_name(conn, row["author_name"])
+        if client_id is not None:
+            conn.execute("UPDATE reviews SET client_id = ? WHERE id = ?", (client_id, row["id"]))
+
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_bookings_client ON bookings(client_id)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_reviews_client ON reviews(client_id)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_bookings_status_date ON bookings(status, visit_date)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_bookings_horse ON bookings(horse_id)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_bookings_trainer ON bookings(trainer_id)")
+
+
 def setup_database(db_file: Path | None = None) -> None:
     conn = open_db(db_file)
     try:
@@ -203,6 +308,8 @@ def setup_database(db_file: Path | None = None) -> None:
                 item,
             )
 
+        _migrate_client_relationships(conn)
+
         if conn.execute("SELECT COUNT(*) FROM bookings").fetchone()[0] < 10:
             srv = {r["title"]: r["id"] for r in conn.execute("SELECT id, title FROM services").fetchall()}
             hrs = {r["name"]: r["id"] for r in conn.execute("SELECT id, name FROM horses").fetchall()}
@@ -233,15 +340,16 @@ def setup_database(db_file: Path | None = None) -> None:
                     (row[1], row[5], row[6]),
                 ).fetchone()
                 if not exists:
+                    client_id = get_or_create_client(conn, row[0], row[1])
                     conn.execute(
-                        "INSERT INTO bookings(client_name, client_phone, service_id, horse_id, trainer_id, visit_date, visit_time, comment, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                        row,
+                        "INSERT INTO bookings(client_id, client_name, client_phone, service_id, horse_id, trainer_id, visit_date, visit_time, comment, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        (client_id, *row),
                     )
 
         if conn.execute("SELECT COUNT(*) FROM reviews").fetchone()[0] == 0:
             conn.executemany(
-                "INSERT INTO reviews(author_name, rating, body) VALUES (?, ?, ?)",
-                REVIEWS_SEED,
+                "INSERT INTO reviews(client_id, author_name, rating, body) VALUES (?, ?, ?, ?)",
+                [(find_client_by_name(conn, author), author, rating, body) for author, rating, body in REVIEWS_SEED],
             )
 
         if conn.execute("SELECT COUNT(*) FROM vet_logs").fetchone()[0] == 0:
@@ -263,6 +371,12 @@ def setup_database(db_file: Path | None = None) -> None:
                 vet_seed,
             )
 
+        conn.execute("""
+            UPDATE clients
+            SET visits_count = MAX(visits_count, (
+                SELECT COUNT(*) FROM bookings b WHERE b.client_id = clients.id
+            ))
+        """)
         queries.install_views(conn)
         conn.commit()
     finally:

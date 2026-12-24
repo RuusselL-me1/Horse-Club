@@ -9,7 +9,7 @@ import sqlite3
 from pathlib import Path
 from urllib.parse import quote
 
-from flask import Flask, Response, jsonify, make_response, redirect, request, send_from_directory
+from flask import Flask, Response, jsonify, make_response, redirect, request, send_file, send_from_directory
 
 from . import auth, currency_api, pages, queries, storage
 from .api import api_bp
@@ -69,6 +69,14 @@ def create_app() -> Flask:
             return _html_response(pages.build_home(stats, services, horses))
         finally:
             conn.close()
+
+    @app.get("/domain")
+    def domain_page() -> Response:
+        return _html_response(pages.build_domain())
+
+    @app.get("/domain/diagram.png")
+    def domain_diagram() -> Response:
+        return send_from_directory(storage.PROJECT_ROOT, "StarUML.png")
 
     @app.route("/horses", methods=["GET"])
     def stable() -> Response:
@@ -149,7 +157,7 @@ def create_app() -> Flask:
                 phone = request.form.get("client_phone", "").strip()
                 v_date = request.form.get("visit_date", "").strip()
                 v_time = request.form.get("visit_time", "").strip()
-                if len(name) < 2 or len(phone) < 5:
+                if len(name) < 2 or len(storage.normalize_phone(phone)) < 7:
                     return redirect(f"/booking?err={quote('Укажите корректные имя и телефон.')}", code=303)
                 if not DATE_RE.match(v_date) or not TIME_RE.match(v_time):
                     return redirect(f"/booking?err={quote('Укажите корректные дату и время визита.')}", code=303)
@@ -187,12 +195,14 @@ def create_app() -> Flask:
                             t_nm = trainer["full_name"]
                             return redirect(f"/booking?err={quote(f'Тренер {t_nm} уже занят {v_date} в {v_time}.')}", code=303)
 
+                client_id = storage.get_or_create_client(conn, name[:100], phone[:40])
                 conn.execute(
                     """
-                    INSERT INTO bookings(client_name, client_phone, service_id, horse_id, trainer_id, visit_date, visit_time, comment)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    INSERT INTO bookings(client_id, client_name, client_phone, service_id, horse_id, trainer_id, visit_date, visit_time, comment)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
+                        client_id,
                         name[:100],
                         phone[:40],
                         srv_id,
@@ -203,6 +213,7 @@ def create_app() -> Flask:
                         request.form.get("comment", "").strip()[:500],
                     ),
                 )
+                conn.execute("UPDATE clients SET visits_count = visits_count + 1 WHERE id = ?", (client_id,))
                 conn.commit()
                 return redirect("/booking?ok=1", code=303)
 
@@ -276,9 +287,10 @@ def create_app() -> Flask:
                     rating = 5
                 if len(author) < 2 or len(body) < 3:
                     return redirect(f"/reviews?err={quote('Заполните имя и текст отзыва.')}", code=303)
+                client_id = storage.find_client_by_name(conn, author[:80])
                 conn.execute(
-                    "INSERT INTO reviews(author_name, rating, body) VALUES (?, ?, ?)",
-                    (author[:80], rating, body[:1500]),
+                    "INSERT INTO reviews(client_id, author_name, rating, body) VALUES (?, ?, ?, ?)",
+                    (client_id, author[:80], rating, body[:1500]),
                 )
                 conn.commit()
                 return redirect("/reviews?ok=1", code=303)
@@ -385,10 +397,9 @@ def create_app() -> Flask:
         writer.writerow(res["columns"])
         writer.writerows(res["rows"])
         safe = re.sub(r"[^0-9A-Za-zА-Яа-яЁё_-]+", "_", qname).strip("_") or "query"
-        return Response(
-            ("\ufeff" + buf.getvalue()).encode("utf-8"),
-            mimetype="text/csv; charset=utf-8",
-            headers={"Content-Disposition": f'attachment; filename="{safe}.csv"'},
+        return send_file(
+            io.BytesIO(buf.getvalue().encode("utf-8-sig")),
+            mimetype="text/csv", as_attachment=True, download_name=f"{safe}.csv",
         )
 
     @app.route("/admin/login", methods=["POST"])
